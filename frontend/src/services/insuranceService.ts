@@ -78,20 +78,31 @@ export async function reportInsuranceEvent(
     throw new Error("Format de date invalide.");
   }
 
-  const date = new Date(`${eventDate}T00:00:00`);
+  const [year, month, day] = eventDate.split("-").map(Number);
 
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== eventDate
-  ) {
-    throw new Error("Date invalide.");
-  }
+// Construire la date en heure locale
+const date = new Date(year, month - 1, day);
 
-  if (date.getTime() > Date.now()) {
-    throw new Error("La date ne peut pas être dans le futur.");
-  }
+// Vérifier que la date existe réellement
+if (
+  Number.isNaN(date.getTime()) ||
+  date.getFullYear() !== year ||
+  date.getMonth() !== month - 1 ||
+  date.getDate() !== day
+) {
+  throw new Error("Date invalide.");
+}
 
-  const timestamp = Math.floor(date.getTime() / 1000);
+// Comparer avec la date actuelle
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+if (date.getTime() > today.getTime()) {
+  throw new Error("La date ne peut pas être dans le futur.");
+}
+
+// Convertir en timestamp Unix (secondes)
+const timestamp = Math.floor(date.getTime() / 1000);
 
   const tx = await contract.reportInsuranceEvent(
     BigInt(vehicleId),
